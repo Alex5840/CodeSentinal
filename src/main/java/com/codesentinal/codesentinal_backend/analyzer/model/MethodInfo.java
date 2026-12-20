@@ -7,6 +7,7 @@ public record MethodInfo(
         String returnType,
         List<ParameterInfo> parameters,
         List<String> annotations,
+        List<MethodCallInfo> methodCalls,
         int startLine,
         int endLine
 ) {
@@ -14,5 +15,6 @@ public record MethodInfo(
     public MethodInfo {
         parameters = List.copyOf(parameters);
         annotations = List.copyOf(annotations);
+        methodCalls = List.copyOf(methodCalls);
     }
 }
