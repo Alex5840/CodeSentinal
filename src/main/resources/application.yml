@@ -1,0 +1,27 @@
+
+server:
+   port: 8081 
+spring:
+  application:
+    name: codesentinel-backend
+
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:5433/codesentinel
+    username: codesentinel
+    password: local_dev_password
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+ 
+
+  flyway:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
