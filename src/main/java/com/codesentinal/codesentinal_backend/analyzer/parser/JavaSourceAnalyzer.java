@@ -1,7 +1,11 @@
 package com.codesentinal.codesentinal_backend.analyzer.parser;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
 
@@ -19,21 +23,12 @@ import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.expr.AnnotationExpr;
 import com.github.javaparser.ast.expr.MethodCallExpr;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
-import com.github.javaparser.symbolsolver.JavaSymbolSolver;
-
-import com.github.javaparser.symbolsolver.resolution.typesolvers.CombinedTypeSolver;
-
-import com.github.javaparser.symbolsolver.resolution.typesolvers.ReflectionTypeSolver;
-
-import com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration;
-
 import com.github.javaparser.resolution.UnsolvedSymbolException;
-import java.nio.file.Path;
-import java.nio.file.Files;
-import java.io.IOException;
-import java.util.stream.Stream;
-
+import com.github.javaparser.resolution.declarations.ResolvedMethodDeclaration;
+import com.github.javaparser.symbolsolver.JavaSymbolSolver;
+import com.github.javaparser.symbolsolver.resolution.typesolvers.CombinedTypeSolver;
 import com.github.javaparser.symbolsolver.resolution.typesolvers.JavaParserTypeSolver;
+import com.github.javaparser.symbolsolver.resolution.typesolvers.ReflectionTypeSolver;
 @Service
 public class JavaSourceAnalyzer {
 
@@ -189,7 +184,7 @@ private JavaParser createParser(Path sourceRoot) {
     return fields;
 }
 
-   private List<MethodInfo> extractMethods(
+private List<MethodInfo> extractMethods(
         ClassOrInterfaceDeclaration declaration) {
 
     List<MethodInfo> methods = new ArrayList<>();
@@ -197,55 +192,67 @@ private JavaParser createParser(Path sourceRoot) {
     for (MethodDeclaration method :
             declaration.getMethods()) {
 
-        // Step 1: Extract method annotations
         List<String> annotations =
                 extractAnnotations(method.getAnnotations());
 
-        // Step 2: Extract method calls
         List<MethodCallInfo> methodCalls =
                 extractMethodCalls(method);
 
-        // Step 3: Create parameter list
         List<ParameterInfo> parameters =
                 new ArrayList<>();
 
-        // Step 4: Extract parameters
         for (var parameter : method.getParameters()) {
-
-            List<String> parameterAnnotations =
-                    extractAnnotations(parameter.getAnnotations());
 
             parameters.add(
                     new ParameterInfo(
                             parameter.getNameAsString(),
                             parameter.getTypeAsString(),
-                            parameterAnnotations
+                            extractAnnotations(
+                                    parameter.getAnnotations()
+                            )
                     )
             );
         }
 
-        // Step 5: Extract starting line
         int startLine = method.getBegin()
                 .map(position -> position.line)
                 .orElse(-1);
 
-        // Step 6: Extract ending line
         int endLine = method.getEnd()
                 .map(position -> position.line)
                 .orElse(-1);
 
-        // Step 7: Construct MethodInfo object
+        String qualifiedSignature = null;
+
+        boolean resolved = false;
+
+        try {
+
+            ResolvedMethodDeclaration resolvedMethod =
+                    method.resolve();
+
+            qualifiedSignature =
+                    resolvedMethod.getQualifiedSignature();
+
+            resolved = true;
+
+        } catch (UnsolvedSymbolException exception) {
+
+            resolved = false;
+        }
+
         MethodInfo methodInfo = new MethodInfo(
                 method.getNameAsString(),
                 method.getTypeAsString(),
                 parameters,
                 annotations,
                 methodCalls,
+                qualifiedSignature,
+                resolved,
                 startLine,
                 endLine
         );
 
-        // Step 8: Store extracted method
         methods.add(methodInfo);
     }
 
